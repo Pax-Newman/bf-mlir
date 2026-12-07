@@ -20,5 +20,18 @@ run = """
 python "src/1 Creating and Using LLVM Modules/simple.py"
 """
 
+[tasks.run-2]
+description = "Runs the code for part 2"
+run = """
+mlir-opt "src/2 Stepping into MLIR/simple.mlir" \
+  --convert-scf-to-cf \
+  --convert-index-to-llvm \
+  --convert-arith-to-llvm \
+  --convert-func-to-llvm \
+  --convert-cf-to-llvm \
+  --reconcile-unrealized-casts \
+  | mlir-runner -e main -entry-point-result=i32
+"""
+
 [tools]
 python = "3.14"
