@@ -1,0 +1,24 @@
+[env]
+_.path = "{{ exec(command='brew --prefix llvm') }}/bin"
+
+[tasks.compile-1]
+description = "Compiles the code for part 1"
+run = """
+mkdir -p bin/1 build/1;
+
+llc -filetype=obj --relocation-model=pic "./src/1 Creating and Using LLVM Modules/simple.ll" -o ./build/1/simple.o;
+
+clang -shared -fPIC ./build/1/simple.o -o ./bin/1/libsimple.so;
+clang ./build/1/simple.o -o ./bin/1/simple;
+rm -rf ./build/1;
+"""
+
+[tasks.run-1]
+description = "Runs the code for part 1"
+depends = ["compile-1"]
+run = """
+python "src/1 Creating and Using LLVM Modules/simple.py"
+"""
+
+[tools]
+python = "3.14"
