@@ -47,32 +47,52 @@ add_mlir_pdll_library(
     include/Stack/StackPatterns.h.inc
 )
 
-# Define an executable to generate
-add_executable( bf-opt
-    # Our executables source files
+add_library( StackDialect STATIC
     lib/Stack/StackDialect.cpp
     lib/Stack/StackOps.cpp
     lib/Stack/LowerStackToMemRef.cpp
     lib/Stack/StackOptimize.cpp
     lib/Stack/StackPasses.cpp
-    tools/bf-opt.cpp
 )
-# Tell CMake that it should perform TableGen before compiling our executable
-add_dependencies( bf-opt
+add_dependencies( StackDialect
     StackDialectIncGen
     StackOpsIncGen
     StackPDLLIncGen
+)
+target_include_directories( StackDialect PUBLIC
+    # Our source headers
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    # The generated headers
+    ${CMAKE_CURRENT_BINARY_DIR}/include
+)
+target_link_libraries( StackDialect PUBLIC
+    MLIRIR
+    MLIRPass
+    MLIRSupport
+)
+target_link_libraries( StackDialect PRIVATE
+    MLIRTransforms
+    MLIRFuncTransforms
+    MLIRParser
+    MLIRArithDialect
+    MLIRFuncDialect
+    MLIRIndexDialect
+    MLIRMemRefDialect
+    MLIRPDLDialect
+    MLIRPDLInterpDialect
+    MLIRRewritePDL
+)
+
+# Define an executable to generate
+add_executable( bf-opt
+    # Our executables source files
+    tools/bf-opt.cpp
 )
 
 # Which libraries it should link our executable to
 target_link_libraries( bf-opt PRIVATE
     MLIROptLib
-    MLIRIR
-    MLIRPass
-    MLIRTransforms
-    MLIRFuncTransforms
-    MLIRParser
-    MLIRSupport
+    StackDialect
     MLIRArithDialect
     MLIRControlFlowDialect
     MLIRFuncDialect
@@ -80,32 +100,16 @@ target_link_libraries( bf-opt PRIVATE
     MLIRLLVMDialect
     MLIRMemRefDialect
     MLIRSCFDialect
-    MLIRPDLDialect
-    MLIRPDLInterpDialect
-    MLIRRewritePDL
 )
 
 
 # Do the same but for the lsp executable
 add_executable( bf-lsp-server
-    lib/Stack/StackDialect.cpp
-    lib/Stack/StackOps.cpp
     tools/bf-lsp-server.cpp
 )
-add_dependencies( bf-lsp-server
-    StackDialectIncGen
-    StackOpsIncGen
-)
-
 target_link_libraries( bf-lsp-server PRIVATE
-    MLIROptLib
     MLIRLspServerLib
-    MLIRIR
-    MLIRPass
-    MLIRTransforms
-    MLIRFuncTransforms
-    MLIRParser
-    MLIRSupport
+    StackDialect
     MLIRArithDialect
     MLIRControlFlowDialect
     MLIRFuncDialect
