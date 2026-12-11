@@ -21,7 +21,7 @@ cmake -B build -S dialect \
 description = "Build the bf-opt and bf-lsp-server tools"
 sources = [
     "dialect/CMakeLists.txt",
-    "dialect/tools/bf-opt.cpp",
+    "dialect/tools/*",
     "dialect/include/**/*",
     "dialect/lib/**/*"
 ]
@@ -32,13 +32,19 @@ cmake --build build -j
 """
 
 [tasks.compile-dll]
+depends = ["compile-tools"]
+sources = ["src/bf.mlir"]
+outputs = ["bin/bf.so"]
 description = "Compile the code for the VM into a dll"
 run = """
 mkdir -p bin
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-mlir-opt "src/bf.mlir" \
+build/bf-opt "src/bf.mlir" \
+  --lower-stack-to-memref \
+  --mlir-print-debuginfo \
+| mlir-opt \
   --convert-scf-to-cf \
   --convert-index-to-llvm \
   --convert-arith-to-llvm \

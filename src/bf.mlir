@@ -1,5 +1,7 @@
 
+!program = memref<?xi8>
 !state = memref<256xi8>
+!loop_stk = !stack.stack<256, index>
 
 func.func private @getchar() -> i32
 func.func private @putchar(i32) -> i32
@@ -66,21 +68,58 @@ func.func @write_byte(%state: !state, %ptr: index) {
     func.return
 }
 
-
-func.func @run(%state: !state, %program: memref<?xi8>)
-    attributes {llvm.emit_c_interface} {
-
-    // %state = memref.alloc() : !state
-
-    // TODO: We need to initialize a piece of memory the same size as the program
-    // that contains a list of paired jump indices
-
-    // TODO: I think we'll also need to create a stack to store jump indices in while
-    // we build the map referenced above (although we could probably operate with
-    // just this stack)
+func.func @jmp_fwd(%program: !program, %offset: index) -> index {
 
     %c0 = index.constant 0
-    %size = memref.dim %program, %c0 : memref<?xi8>
+    %c1 = index.constant 1
+    %size = memref.dim %program, %c0 : !program
+    %idx_init = index.add %offset, %c1
+    %onstack_init = index.constant 1
+
+    // Read through the program until we reach the matching `]`
+    %final_idx, %_ = scf.while (%idx = %idx_init, %onstack = %onstack_init) : (index, index) -> (index,
+    index) {
+        // Iterate until we've gone out of bounds in the program buffer
+        %in_bounds = arith.cmpi ult, %idx, %size : index
+        // Iterate until we've found the matching `]`
+        %not_matched = arith.cmpi ne, %onstack, %c0 : index
+        %cond = arith.andi %in_bounds, %not_matched : i1
+        scf.condition(%cond) %idx, %onstack : index, index
+    } do {
+    ^bb0(%idx: index, %onstack: index):
+        %instr = memref.load %program[%idx] : !program
+        %instr_index = arith.index_castui %instr : i8 to index
+        %next_onstack = scf.index_switch %instr_index -> index
+        case 91 { // [
+            // "push" an item onto the stack if we found another `[`
+            %n = index.add %onstack, %c1
+            scf.yield %n : index
+        }
+        case 93 { // ]
+            // "pop" an item from the stack if we found another `[`
+            %n = index.sub %onstack, %c1
+            scf.yield %n : index
+        }
+        default {
+            scf.yield %onstack : index
+        }
+
+        %next_idx = index.add %idx, %c1
+        scf.yield %next_idx, %next_onstack : index, index
+    }
+
+    func.return %final_idx : index
+}
+
+
+
+func.func @run(%state: !state, %program: !program)
+    attributes {llvm.emit_c_interface} {
+
+    %stk = stack.alloc : !loop_stk
+
+    %c0 = index.constant 0
+    %size = memref.dim %program, %c0 : !program
 
     // Evaluate the program until we reach the end
     %idx_init = index.constant 0
@@ -97,7 +136,7 @@ func.func @run(%state: !state, %program: memref<?xi8>)
         %c1 = index.constant 1
 
         // Load next instruction
-        %instr = memref.load %program[%idx] : memref<?xi8>
+        %instr = memref.load %program[%idx] : !program
         %instr_index = arith.index_castui %instr : i8 to index
 
         // Execute instruction
@@ -138,10 +177,42 @@ func.func @run(%state: !state, %program: memref<?xi8>)
             %next_idx = index.add %idx, %c1
             scf.yield %next_idx, %next_ptr : index, index
         }
-        // case 91 { // [
-        // }
-        // case 93 { // ]
-        // }
+        case 91 { // [
+
+            // If the current byte == 0, jump to the matching `]`
+            %val = memref.load %state[%ptr] : !state
+            %c0i8 = arith.constant 0 : i8
+            %cond = arith.cmpi eq, %val, %c0i8 : i8
+            %next_idx = scf.if %cond -> index {
+                %next_idx = func.call @jmp_fwd(%program, %idx) : (!program, index) -> index
+                scf.yield %next_idx : index
+
+            } else {
+                // If we don't jump forwards, then log this index in the stack
+                stack.push %idx to %stk : index -> !loop_stk
+
+                %next_idx = index.add %idx, %c1
+                scf.yield %next_idx : index
+            }
+
+            scf.yield %next_idx, %ptr : index, index
+        }
+        case 93 { // ]
+            // Pop the index of the matching prior `[`
+            %match_idx = stack.pop %stk : !loop_stk -> index
+
+            // If the current byte != 0, jump to the matching `[`
+            %val = memref.load %state[%ptr] : !state
+            %c0i8 = arith.constant 0 : i8
+            %cond = arith.cmpi ne, %val, %c0i8 : i8
+            %next_idx = scf.if %cond -> index {
+                scf.yield %match_idx : index
+            } else {
+                %next_idx = index.add %idx, %c1
+                scf.yield %next_idx : index
+            }
+            scf.yield %next_idx, %ptr : index, index
+        }
         default {
             %next_idx = index.add %idx, %c1
             scf.yield %next_idx, %ptr : index, index
@@ -152,7 +223,7 @@ func.func @run(%state: !state, %program: memref<?xi8>)
     }
 
     // Clean up and return
-    // memref.dealloc %state : memref<256xi8>
+    stack.dealloc %stk : !loop_stk
 
     func.return
 }

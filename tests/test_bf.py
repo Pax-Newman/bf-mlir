@@ -193,6 +193,29 @@ def test_read_byte(read_byte, empty_state):
     assert state[0] == ord("Z")
 
 
+def test_jmp_fwd(run, empty_state):
+
+    state, state_ref = empty_state
+
+    buf, ref = init_program(b"[+++]>-")
+
+    run(byref(state_ref), byref(ref))
+
+    assert state[0] == 0
+    assert state[1] == 255
+
+
+def test_loop(run, empty_state):
+
+    state, state_ref = empty_state
+
+    buf, ref = init_program(b"++[->++++[->+<]<]")
+
+    run(byref(state_ref), byref(ref))
+
+    assert state[2] == 8
+
+
 def test_increment(run, empty_state):
 
     state, state_ref = empty_state
