@@ -40,18 +40,28 @@ mlir_tablegen(include/Stack/StackOps.h.inc   -gen-op-decls)
 mlir_tablegen(include/Stack/StackOps.cpp.inc -gen-op-defs)
 add_public_tablegen_target(StackOpsIncGen)
 
+# Generate the header from our PDLL file
+add_mlir_pdll_library(
+    StackPDLLIncGen
+    include/Stack/StackPatterns.pdll
+    include/Stack/StackPatterns.h.inc
+)
+
 # Define an executable to generate
 add_executable( bf-opt
     # Our executables source files
     lib/Stack/StackDialect.cpp
     lib/Stack/StackOps.cpp
     lib/Stack/LowerStackToMemRef.cpp
+    lib/Stack/StackOptimize.cpp
+    lib/Stack/StackPasses.cpp
     tools/bf-opt.cpp
 )
 # Tell CMake that it should perform TableGen before compiling our executable
 add_dependencies( bf-opt
     StackDialectIncGen
     StackOpsIncGen
+    StackPDLLIncGen
 )
 
 # Which libraries it should link our executable to
@@ -70,6 +80,9 @@ target_link_libraries( bf-opt PRIVATE
     MLIRLLVMDialect
     MLIRMemRefDialect
     MLIRSCFDialect
+    MLIRPDLDialect
+    MLIRPDLInterpDialect
+    MLIRRewritePDL
 )
 
 

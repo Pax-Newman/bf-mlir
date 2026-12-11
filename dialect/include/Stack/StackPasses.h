@@ -11,6 +11,7 @@ class Pass;
 namespace mlir::stack {
 
 std::unique_ptr<mlir::Pass> createLowerStackToMemRefPass();
+std::unique_ptr<mlir::Pass> createStackOptimizePass();
 
 void registerStackPasses();
 

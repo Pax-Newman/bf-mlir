@@ -1,0 +1,44 @@
+#include "Stack/StackOps.td"
+
+Constraint HasSingleUse(v: Value) [{
+    return success(v.hasOneUse());
+}];
+
+Pattern EliminateEmptyStack {
+    let alloc = op<stack.alloc>() -> (stkType: Type);
+    HasSingleUse(alloc.0);
+    let dealloc = op<stack.dealloc>(alloc.0);
+
+    rewrite dealloc with {
+        erase dealloc;
+        erase alloc;
+    };
+}
+
+Constraint IsPrevOpMatchingPush(popOp: Op, stk: Value) [{
+    // Get the previous op and check if it was a push
+    auto *prev = popOp->getPrevNode();
+    auto pushOp = 
+        llvm::dyn_cast_or_null<mlir::stack::PushOp>(prev);
+    // If it was and that push is reference the same stack, this constraint is met
+    return success(pushOp && pushOp.getStack() == stk);
+}];
+
+Rewrite ErasePrevPushAndGetVal(popOp: Op) -> Value [{
+    auto pushOp =
+        llvm::cast<mlir::stack::PushOp>(popOp->getPrevNode());
+    mlir::Value val = pushOp.getValue();
+    rewriter.eraseOp(pushOp);
+    return val;
+}];
+
+Pattern EliminatePushPop {
+    let pop = op<stack.pop>(stk: Value);
+    IsPrevOpMatchingPush(pop, stk);
+
+    rewrite pop with {
+        let val = ErasePrevPushAndGetVal(pop);
+        replace pop with val;
+    };
+}
+

@@ -1,6 +1,5 @@
 #include "Stack/StackDialect.h"
 #include "Stack/StackOps.h"
-#include "Stack/StackPasses.h"
 
 #include "mlir/Dialect/Arith/IR/Arith.h"
 #include "mlir/Dialect/Func/IR/FuncOps.h"
@@ -13,10 +12,7 @@
 #include "mlir/IR/MLIRContext.h"
 #include "mlir/IR/ValueRange.h"
 #include "mlir/Pass/Pass.h"
-#include "mlir/Pass/PassRegistry.h"
 #include "mlir/Transforms/DialectConversion.h"
-#include "llvm/Support/LogicalResult.h"
-#include <memory>
 
 namespace mlir::stack {
 
@@ -183,10 +179,5 @@ std::unique_ptr<mlir::Pass> createLowerStackToMemRefPass() {
     return std::make_unique<LowerStackToMemRefPass>();
 }
 
-void registerStackPasses() {
-    registerPass([]() -> std::unique_ptr<Pass> {
-        return createLowerStackToMemRefPass();
-    });
-}
 
 } // namespace mlir::stack
