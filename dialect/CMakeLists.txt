@@ -35,14 +35,23 @@ mlir_tablegen(include/Stack/StackTypes.h.inc     -gen-typedef-decls -typedefs-di
 mlir_tablegen(include/Stack/StackTypes.cpp.inc   -gen-typedef-defs  -typedefs-dialect=stack)
 add_public_tablegen_target(StackDialectIncGen)
 
+set(LLVM_TARGET_DEFINITIONS include/Stack/StackOps.td)
+mlir_tablegen(include/Stack/StackOps.h.inc   -gen-op-decls)
+mlir_tablegen(include/Stack/StackOps.cpp.inc -gen-op-defs)
+add_public_tablegen_target(StackOpsIncGen)
+
 # Define an executable to generate
 add_executable( bf-opt
     # Our executables source files
     lib/Stack/StackDialect.cpp
+    lib/Stack/StackOps.cpp
     tools/bf-opt.cpp
 )
 # Tell CMake that it should perform TableGen before compiling our executable
-add_dependencies(bf-opt StackDialectIncGen)
+add_dependencies( bf-opt
+    StackDialectIncGen
+    StackOpsIncGen
+)
 
 # Which libraries it should link our executable to
 target_link_libraries( bf-opt PRIVATE
