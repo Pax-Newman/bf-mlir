@@ -1,5 +1,6 @@
 
 #include "Stack/StackDialect.h"
+#include "Stack/StackPasses.h"
 #include "mlir/Dialect/Arith/IR/Arith.h"
 #include "mlir/Dialect/ControlFlow/IR/ControlFlow.h"
 #include "mlir/Dialect/Func/IR/FuncOps.h"
@@ -24,7 +25,8 @@ int main (int argc, char *argv[]) {
         mlir::memref::MemRefDialect,
         mlir::scf::SCFDialect
         >();
-    
+
+    mlir::stack::registerStackPasses();
     return mlir::asMainReturnCode(
         mlir::MlirOptMain(argc, argv, "bf-mlir optimizer\n", registry)
     );

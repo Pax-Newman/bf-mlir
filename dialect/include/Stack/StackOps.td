@@ -36,4 +36,6 @@ def Stack_PopOp : Op<Stack_Dialect, "pop"> {
     let assemblyFormat = "$stack attr-dict `:` type($stack) `->` type($value)";
 }
 
+// TODO: Add more ops like stack.peek or stack.is_empty
+
 #endif

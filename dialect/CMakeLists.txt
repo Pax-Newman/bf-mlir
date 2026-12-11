@@ -45,6 +45,7 @@ add_executable( bf-opt
     # Our executables source files
     lib/Stack/StackDialect.cpp
     lib/Stack/StackOps.cpp
+    lib/Stack/LowerStackToMemRef.cpp
     tools/bf-opt.cpp
 )
 # Tell CMake that it should perform TableGen before compiling our executable
@@ -57,6 +58,9 @@ add_dependencies( bf-opt
 target_link_libraries( bf-opt PRIVATE
     MLIROptLib
     MLIRIR
+    MLIRPass
+    MLIRTransforms
+    MLIRFuncTransforms
     MLIRParser
     MLIRSupport
     MLIRArithDialect
