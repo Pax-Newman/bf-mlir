@@ -24,7 +24,7 @@ include_directories(
 )
 add_definitions(${LLVM_DEFINITIONS})
 
-# Create directory for our built tablegen files
+# Stack Dialect Library
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/include/Stack)
 
 # Run tblgen on our stack dialect
@@ -83,6 +83,68 @@ target_link_libraries( StackDialect PRIVATE
     MLIRRewritePDL
 )
 
+# BF Dialect Library
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/include/BF)
+
+# Dialect Tablegen
+set(LLVM_TARGET_DEFINITIONS include/BF/BFDialect.td)
+mlir_tablegen(include/BF/BFDialect.h.inc   -gen-dialect-decls)
+mlir_tablegen(include/BF/BFDialect.cpp.inc -gen-dialect-defs)
+mlir_tablegen(include/BF/BFTypes.h.inc     -gen-typedef-decls -typedefs-dialect=bf)
+mlir_tablegen(include/BF/BFTypes.cpp.inc   -gen-typedef-defs  -typedefs-dialect=bf)
+add_public_tablegen_target(BFDialectIncGen)
+
+# Dialect Operations Tablegen
+set(LLVM_TARGET_DEFINITIONS include/BF/BFOps.td)
+mlir_tablegen(include/BF/BFOps.h.inc   -gen-op-decls)
+mlir_tablegen(include/BF/BFOps.cpp.inc -gen-op-defs)
+add_public_tablegen_target(BFOpsIncGen)
+
+add_library( BFDialect STATIC
+    lib/BF/BFDialect.cpp
+    lib/BF/BFOps.cpp
+)
+add_dependencies( BFDialect
+    BFDialectIncGen
+    BFOpsIncGen
+)
+target_include_directories( BFDialect PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_BINARY_DIR}/include
+)
+target_link_libraries( BFDialect PUBLIC
+    MLIRIR
+    MLIRSupport
+)
+target_link_libraries( BFDialect PRIVATE
+    MLIRParser
+    MLIRArithDialect
+    MLIRFuncDialect
+    MLIRIndexDialect
+)
+
+
+# BF Optimization Passes Library
+set(LLVM_TARGET_DEFINITIONS include/BF/BFPasses.td)
+mlir_tablegen(include/BF/BFPasses.h.inc -gen-pass-decls -name BF)
+add_public_tablegen_target(BFPassesIncGen)
+
+add_library( BFPasses STATIC
+    lib/BF/BFOptimize.cpp
+)
+add_dependencies( BFPasses
+    BFPassesIncGen
+)
+target_include_directories( BFPasses PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_BINARY_DIR}/include
+)
+target_link_libraries( BFPasses PUBLIC
+    BFDialect
+    MLIRPass
+)
+
+
 # Define an executable to generate
 add_executable( bf-opt
     # Our executables source files
@@ -92,6 +154,7 @@ add_executable( bf-opt
 # Which libraries it should link our executable to
 target_link_libraries( bf-opt PRIVATE
     MLIROptLib
+    BFPasses
     StackDialect
     MLIRArithDialect
     MLIRControlFlowDialect
@@ -109,6 +172,7 @@ add_executable( bf-lsp-server
 )
 target_link_libraries( bf-lsp-server PRIVATE
     MLIRLspServerLib
+    BFDialect
     StackDialect
     MLIRArithDialect
     MLIRControlFlowDialect

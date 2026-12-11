@@ -1,9 +1,9 @@
-from typing import Optional
-from contextlib import contextmanager
 import sys
 from argparse import ArgumentParser
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum, auto
+from typing import Optional
 
 
 class Builder:
@@ -61,10 +61,7 @@ class Builder:
             self.emit("bf.yield")
 
 
-class Op: ...
-
-
-class BasicOp(Op, Enum):
+class BasicOp(Enum):
     INCVAL = auto()
     DECVAL = auto()
     INCPTR = auto()
@@ -75,9 +72,12 @@ class BasicOp(Op, Enum):
 
 
 @dataclass(slots=True, frozen=True)
-class LoopOp(Op):
+class LoopOp:
     start: int
     end: int
+
+
+Op = BasicOp | LoopOp
 
 
 def parse(program: str) -> list[Op]:
@@ -120,8 +120,6 @@ def parse(program: str) -> list[Op]:
 def build_program(
     builder: Builder,
     program: list[Op],
-    start: int = 0,
-    end: Optional[int] = None,
 ) -> Builder:
 
     def _build(

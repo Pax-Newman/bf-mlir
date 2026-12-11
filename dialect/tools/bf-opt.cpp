@@ -1,4 +1,5 @@
-
+#include "BF/BFDialect.h"
+#include "BF/BFPasses.h"
 #include "Stack/StackDialect.h"
 #include "Stack/StackPasses.h"
 #include "mlir/Dialect/Arith/IR/Arith.h"
@@ -16,6 +17,7 @@ int main (int argc, char *argv[]) {
     mlir::DialectRegistry registry;
 
     registry.insert<
+        mlir::bf::BFDialect,
         mlir::stack::StackDialect,
         mlir::arith::ArithDialect,
         mlir::cf::ControlFlowDialect,
@@ -27,6 +29,8 @@ int main (int argc, char *argv[]) {
         >();
 
     mlir::stack::registerStackPasses();
+    mlir::bf::registerBFPasses();
+
     return mlir::asMainReturnCode(
         mlir::MlirOptMain(argc, argv, "bf-mlir optimizer\n", registry)
     );

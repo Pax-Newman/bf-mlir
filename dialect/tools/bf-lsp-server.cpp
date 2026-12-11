@@ -1,3 +1,4 @@
+#include "BF/BFDialect.h"
 #include "Stack/StackDialect.h"
 #include "mlir/Dialect/Arith/IR/Arith.h"
 #include "mlir/Dialect/ControlFlow/IR/ControlFlow.h"
@@ -13,6 +14,7 @@ int main(int argc, char **argv) {
   mlir::DialectRegistry registry;
 
   registry.insert<
+      mlir::bf::BFDialect,
       mlir::stack::StackDialect,
       mlir::arith::ArithDialect,
       mlir::cf::ControlFlowDialect,
