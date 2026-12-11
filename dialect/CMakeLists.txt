@@ -71,3 +71,33 @@ target_link_libraries( bf-opt PRIVATE
     MLIRMemRefDialect
     MLIRSCFDialect
 )
+
+
+# Do the same but for the lsp executable
+add_executable( bf-lsp-server
+    lib/Stack/StackDialect.cpp
+    lib/Stack/StackOps.cpp
+    tools/bf-lsp-server.cpp
+)
+add_dependencies( bf-lsp-server
+    StackDialectIncGen
+    StackOpsIncGen
+)
+
+target_link_libraries( bf-lsp-server PRIVATE
+    MLIROptLib
+    MLIRLspServerLib
+    MLIRIR
+    MLIRPass
+    MLIRTransforms
+    MLIRFuncTransforms
+    MLIRParser
+    MLIRSupport
+    MLIRArithDialect
+    MLIRControlFlowDialect
+    MLIRFuncDialect
+    MLIRIndexDialect
+    MLIRLLVMDialect
+    MLIRMemRefDialect
+    MLIRSCFDialect
+)

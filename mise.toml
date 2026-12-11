@@ -17,15 +17,15 @@ cmake -B build -S dialect \
       -DLLVM_DIR=/opt/homebrew/opt/llvm/lib/cmake/llvm/
 """
 
-[tasks.compile-bf-opt]
-description = "Build the bf-opt tool"
+[tasks.compile-tools]
+description = "Build the bf-opt and bf-lsp-server tools"
 sources = [
     "dialect/CMakeLists.txt",
     "dialect/tools/bf-opt.cpp",
     "dialect/include/**/*",
     "dialect/lib/**/*"
 ]
-outputs = ["build/bf-opt"]
+outputs = ["build/bf-opt", "build/bf-lsp-server"]
 depends = ["configure-cmake"]
 run = """
 cmake --build build -j
