@@ -1,6 +1,9 @@
 
 !state = memref<256xi8>
 
+func.func private @getchar() -> i32
+func.func private @putchar(i32) -> i32
+
 func.func @increment(%state: !state, %pointer: index) {
     %c1 = arith.constant 1 : i8
     %cur_val = memref.load %state[%pointer] : !state
@@ -41,6 +44,26 @@ func.func @dec_ptr(%pointer: index) -> index {
     %next = arith.index_castui %next_i8 : i8 to index
 
     func.return %next : index
+}
+
+func.func @read_byte(%state: !state, %ptr: index) {
+    %input = func.call @getchar() : () -> i32
+
+    %byte = arith.trunci %input : i32 to i8
+    memref.store %byte, %state[%ptr] : !state
+
+    func.return
+}
+
+
+func.func @write_byte(%state: !state, %ptr: index) {
+    %byte = memref.load %state[%ptr] : !state
+
+    %output = arith.extui %byte : i8 to i32
+
+    func.call @putchar(%output) : (i32) -> i32
+
+    func.return
 }
 
 
@@ -91,10 +114,18 @@ func.func @run(%state: !state, %program: memref<?xi8>)
             %next_idx = index.add %idx, %c1
             scf.yield %next_idx, %ptr : index, index
         }
-        // case 44 { // ,
-        //}
-        // case 46 { // .
-        //}
+        case 44 { // ,
+            func.call @read_byte(%state, %ptr) : (!state, index) -> ()
+
+            %next_idx = index.add %idx, %c1
+            scf.yield %next_idx, %ptr : index, index
+        }
+        case 46 { // .
+            func.call @write_byte(%state, %ptr) : (!state, index) -> ()
+
+            %next_idx = index.add %idx, %c1
+            scf.yield %next_idx, %ptr : index, index
+        }
         case 60 { // <
             %next_ptr = func.call @dec_ptr(%ptr) : (index) -> index
 
