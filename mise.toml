@@ -1,11 +1,42 @@
 [env]
 _.path = "{{ exec(command='brew --prefix llvm') }}/bin"
 
+[tasks.configure-cmake]
+description = "Configure CMake build"
+sources = ["dialect/CMakeLists.txt"]
+outputs = [
+    "build/cmake_install.cmake",
+    "build/CMakeCache.txt",
+    "build/compile_commands.json",
+    "build/Makefile",
+    "build/CMakeFiles/"
+]
+run = """
+cmake -B build -S dialect \
+      -DMLIR_DIR=/opt/homebrew/opt/llvm/lib/cmake/mlir/ \
+      -DLLVM_DIR=/opt/homebrew/opt/llvm/lib/cmake/llvm/
+"""
+
+[tasks.compile-bf-opt]
+description = "Build the bf-opt tool"
+sources = [
+    "dialect/CMakeLists.txt",
+    "dialect/tools/bf-opt.cpp",
+    "dialect/include/**/*",
+    "dialect/lib/**/*"
+]
+outputs = ["build/bf-opt"]
+depends = ["configure-cmake"]
+run = """
+cmake --build build -j
+"""
 
 [tasks.compile-dll]
-description = "Compiles the code for the VM into a dll"
+description = "Compile the code for the VM into a dll"
 run = """
-mkdir -p bin build
+mkdir -p bin
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 
 mlir-opt "src/bf.mlir" \
   --convert-scf-to-cf \
@@ -19,12 +50,10 @@ mlir-opt "src/bf.mlir" \
   --ensure-debug-info-scope-on-llvm-func \
   --mlir-print-debuginfo \
 | mlir-translate --mlir-to-llvmir \
-| llc -filetype=obj --relocation-model=pic -o ./build/bf.o
+| llc -filetype=obj --relocation-model=pic -o "${tmp}/bf.o"
 
-clang -g -shared -fPIC ./build/bf.o -o ./bin/bf.so
+clang -g -shared -fPIC "${tmp}/bf.o" -o ./bin/bf.so
 dsymutil ./bin/bf.so
-
-rm -rf ./build
 """
 
 [tools]

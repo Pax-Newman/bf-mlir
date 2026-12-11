@@ -1,0 +1,60 @@
+# Basic CMake config
+cmake_minimum_required(VERSION 3.20)
+project(bf-mlir-dialect LANGUAGES CXX C)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED YES)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+find_package(MLIR REQUIRED CONFIG)
+
+# Add MLIR CMake macros
+list(APPEND CMAKE_MODULE_PATH "${MLIR_CMAKE_DIR}")
+list(APPEND CMAKE_MODULE_PATH "${LLVM_CMAKE_DIR}")
+include(AddLLVM)
+include(TableGen)
+include(AddMLIR)
+
+# Add our source dirs
+include_directories(
+    ${LLVM_INCLUDE_DIRS}
+    ${MLIR_INCLUDE_DIRS}
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_BINARY_DIR}/include
+)
+add_definitions(${LLVM_DEFINITIONS})
+
+# Create directory for our built tablegen files
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/include/Stack)
+
+# Run tblgen on our stack dialect
+set(LLVM_TARGET_DEFINITIONS include/Stack/StackDialect.td)
+mlir_tablegen(include/Stack/StackDialect.h.inc   -gen-dialect-decls)
+mlir_tablegen(include/Stack/StackDialect.cpp.inc -gen-dialect-defs)
+mlir_tablegen(include/Stack/StackTypes.h.inc     -gen-typedef-decls -typedefs-dialect=stack)
+mlir_tablegen(include/Stack/StackTypes.cpp.inc   -gen-typedef-defs  -typedefs-dialect=stack)
+add_public_tablegen_target(StackDialectIncGen)
+
+# Define an executable to generate
+add_executable( bf-opt
+    # Our executables source files
+    lib/Stack/StackDialect.cpp
+    tools/bf-opt.cpp
+)
+# Tell CMake that it should perform TableGen before compiling our executable
+add_dependencies(bf-opt StackDialectIncGen)
+
+# Which libraries it should link our executable to
+target_link_libraries( bf-opt PRIVATE
+    MLIROptLib
+    MLIRIR
+    MLIRParser
+    MLIRSupport
+    MLIRArithDialect
+    MLIRControlFlowDialect
+    MLIRFuncDialect
+    MLIRIndexDialect
+    MLIRLLVMDialect
+    MLIRMemRefDialect
+    MLIRSCFDialect
+)
